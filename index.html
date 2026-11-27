@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>通過一點作平行線｜解題說明</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  body{font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;background:#f8fafc;color:#1e293b;font-size:19px;line-height:1.7}
+  /* 全頁字級：比 Tailwind 預設各大 3px */
+  .text-xs{font-size:15px!important;line-height:1.65!important}
+  .text-sm{font-size:17px!important;line-height:1.7!important}
+  .text-base{font-size:19px!important}
+  .text-lg{font-size:21px!important}
+  .text-xl{font-size:23px!important}
+  .text-2xl{font-size:27px!important}
+  .text-3xl{font-size:33px!important}
+  .text-4xl{font-size:39px!important}
+  @media(min-width:768px){.md\:text-4xl{font-size:39px!important}}
+  .hidden{display:none!important}
+  .katex{font-size:1.06em}
+  .katex-display{margin:.5em 0;overflow-x:auto;overflow-y:hidden}
+  button{cursor:pointer}
+  .opt-lab{margin-right:.55em}
+  .opt-btn{padding:.65rem .9rem;text-align:left;background:#fff;border:1px solid #cbd5e1;border-radius:.5rem;font-size:17px;font-weight:400;transition:.15s}
+  .opt-btn:hover{border-color:#3b82f6;background:#eff6ff}
+  .opt-btn.ok{background:#dcfce7;border-color:#22c55e;color:#166534}
+  .opt-btn.bad{background:#fee2e2;border-color:#f87171;color:#991b1b}
+  .fb{display:none;margin-top:.6rem;padding:.6rem .8rem;border-radius:.5rem;font-size:15px}
+  .fb.show{display:block}
+  .fb.good{background:#f0fdf4;border:1px solid #86efac;color:#166534}
+  .fb.warn{background:#fef2f2;border:1px solid #fca5a5;color:#991b1b}
+  .note-ok{background:#f0fdf4;border:1px solid #86efac;color:#166534}
+  .note-info{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af}
+  .btn-main{background:#2563eb;color:#fff;font-weight:700;border-radius:.5rem;padding:.45rem .9rem;font-size:15px}
+  .btn-main:hover{background:#1d4ed8}
+  .btn-green{background:#16a34a;color:#fff;font-weight:700;border-radius:.5rem;padding:.45rem .9rem;font-size:15px}
+  .btn-green:hover{background:#15803d}
+  .btn-ghost{background:#fff;border:1px solid #cbd5e1;color:#334155;font-weight:700;border-radius:.5rem;padding:.4rem .8rem;font-size:15px}
+  .btn-ghost:hover{background:#eff6ff;border-color:#93c5fd}
+  .btn-ghost.sel{background:#2563eb;border-color:#2563eb;color:#fff}
+  .pill{border:1px solid #e2e8f0;color:#94a3b8;border-radius:999px;padding:.35rem .5rem;text-align:center;font-size:15px;font-weight:700;background:#fff;transition:.2s}
+  .pill.active{color:#047857;border-color:#6ee7b7;background:#ecfdf5}
+  .pill.done{color:#166534;border-color:#86efac;background:#f0fdf4}
+  .dict-card{background:#f0f9ff;border:1px solid #e0f2fe;border-radius:.75rem;padding:.9rem 1rem}
+  .op-line{display:none;padding:.55rem .8rem;margin:.45rem 0;border-radius:.5rem;border:1px solid #e2e8f0;background:#fff;text-align:center;font-size:15px}
+  .op-line.show{display:block;animation:fadeUp .3s ease both}
+  .op-line.focus{background:#eff6ff;border-color:#bfdbfe}
+  .op-line.success{background:#f0fdf4;border-color:#86efac}
+  .op-line .optag{display:block;font-size:15px;font-weight:700;color:#64748b;margin-bottom:.15rem}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  /* 步驟 4：挖空格 + 拖拉 */
+  .fillbox{display:inline-block;min-width:3.4em;min-height:1.9em;vertical-align:middle;margin:0 .3em;padding:0 .4em;border:2px dashed #94a3b8;border-radius:.5rem;background:#f8fafc;text-align:center;line-height:1.9em;cursor:pointer}
+  .fillbox.over{border-color:#2563eb;background:#eff6ff}
+  .fillbox.ok{border:2px solid #22c55e;background:#dcfce7;cursor:default}
+  .fillbox.bad{border-color:#f87171;background:#fee2e2;animation:shake .35s}
+  .chipx{display:inline-block;padding:.25rem .85rem;margin:.2rem;background:#fff;border:1px solid #cbd5e1;border-radius:999px;cursor:grab;user-select:none;font-size:17px}
+  .chipx:hover{border-color:#3b82f6;background:#eff6ff}
+  .chipx.sel{border-color:#2563eb;background:#dbeafe;box-shadow:0 0 0 3px #bfdbfe}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+  .sysbox{background:#fff;border:1px solid #e2e8f0;border-radius:.5rem;padding:.2rem .5rem}
+
+  .ptbl{border-collapse:collapse;width:100%;font-size:15px;background:#fff}
+  .ptbl th,.ptbl td{border:1px solid #e2e8f0;padding:.2rem .4rem;text-align:center}
+  .planebox{background:#fff;border:1px solid #e2e8f0;border-radius:.75rem;padding:.4rem}
+  .planebox svg{display:block;width:100%;max-width:380px;margin:0 auto}
+  input[type=range]{width:100%;margin-top:.3rem}
+</style>
+</head>
+<body class="p-4 md:p-8">
+<div class="max-w-4xl mx-auto">
+
+  <header class="text-center mb-4">
+    <h1 class="text-3xl md:text-4xl font-black text-slate-800">📐 通過 $P$ 點作平行線</h1>
+    <p class="text-lg text-slate-500 font-bold mt-1">解題說明</p>
+  </header>
+
+  <div class="flex justify-center gap-2 mb-4" role="tablist">
+    <button id="tab1" class="btn-ghost sel" aria-label="第 1 題" onclick="setProb(1)">第 1 題　作平行 $L$</button>
+    <button id="tab2" class="btn-ghost" aria-label="第 2 題" onclick="setProb(2)">第 2 題　作平行 $\overline{BC}$</button>
+  </div>
+
+  <section class="bg-white rounded-xl shadow-md p-5 border border-emerald-200 mb-5">
+    <div id="stem" class="font-bold text-slate-800 mb-3"></div>
+    <div class="grid md:grid-cols-2 gap-4 items-start">
+      <div>
+        <div class="planebox" id="stage" style="touch-action:none"></div>
+        <div class="text-xs text-slate-500 mt-2">💡 有<b>虛線圈圈</b>的點都可以<b>拖曳</b>。隨便拉拉看，作法永遠成立！（為了讓整個作圖都看得到，拖到會超出畫面時，點會停住。）</div>
+        <div id="live" class="mt-2 p-3 rounded-lg note-info text-sm hidden"></div>
+      </div>
+      <div>
+        <div id="steps"></div>
+        <div class="flex flex-wrap items-center gap-2 mt-3">
+          <button class="btn-ghost" aria-label="上一步" id="btnPrev" onclick="stepBy(-1)">上一步</button>
+          <button class="btn-main" aria-label="下一步" id="btnNext" onclick="stepBy(1)">下一步</button>
+          <button class="btn-ghost" aria-label="看完整作法" onclick="stepTo(5)">看完整作法</button>
+          <button class="btn-ghost" aria-label="重新開始" onclick="stepTo(0)">重新開始</button>
+        </div>
+        <div id="why" class="hidden mt-4 p-4 rounded-lg note-ok text-sm"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="text-center text-xs text-slate-400 mt-8">解題說明　通過一點作平行線</footer>
+</div>
+
+<script>
+const R = String.raw;
+const PAR = String.raw`\mathbin{/\!/}`, NPAR = String.raw`\mathbin{\not/\!/}`;
+const katexConfig = {
+  delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],
+  ignoredClasses:['no-katex'], throwOnError:false, strict:'ignore'
+};
+function typeset(el){ if(window.renderMathInElement){ renderMathInElement(el || document.body, katexConfig); } }
+function $id(i){ return document.getElementById(i); }
+const BLUE = '#2563eb', ORANGE = '#ea580c', DARK = '#334155';
+const tg = (t, html) => `<span class="optag">${t}</span>${html}`;
+const HALO = 'stroke="#fff" stroke-width="4" paint-order="stroke"';
+
+/* ========== 幾何小工具（SVG 座標，y 向下） ========== */
+const W = 420, H = 360;
+const add = (p, q) => [p[0] + q[0], p[1] + q[1]];
+const sub = (p, q) => [p[0] - q[0], p[1] - q[1]];
+const mul = (p, k) => [p[0] * k, p[1] * k];
+const dotp = (p, q) => p[0] * q[0] + p[1] * q[1];
+const crs = (p, q) => p[0] * q[1] - p[1] * q[0];
+const len = p => Math.hypot(p[0], p[1]);
+const unit = p => mul(p, 1 / (len(p) || 1));
+const ang = p => Math.atan2(p[1], p[0]);
+const perp = p => [-p[1], p[0]];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const norm = a => { while(a > Math.PI){ a -= 2 * Math.PI; } while(a <= -Math.PI){ a += 2 * Math.PI; } return a; };
+const f1 = n => (Math.round(n * 10) / 10).toString();
+const at = (c, r, a) => [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)];
+const deg = r => r * 180 / Math.PI;
+function arcPath(c, r, a1, a2){
+  const d = norm(a2 - a1), s = at(c, r, a1), e = at(c, r, a1 + d);
+  return `M${f1(s[0])},${f1(s[1])} A${f1(r)},${f1(r)} 0 0 ${d > 0 ? 1 : 0} ${f1(e[0])},${f1(e[1])}`;
+}
+function wedge(c, r, a1, a2, col){
+  const d = norm(a2 - a1), s = at(c, r, a1), e = at(c, r, a1 + d);
+  return `<path d="M${f1(c[0])},${f1(c[1])} L${f1(s[0])},${f1(s[1])} A${r},${r} 0 0 ${d > 0 ? 1 : 0} ${f1(e[0])},${f1(e[1])} Z" fill="${col}" fill-opacity=".3" stroke="${col}" stroke-width="1.5"/>`;
+}
+function clipLine(p, dir, m){
+  const d = unit(dir); let lo = -1e9, hi = 1e9;
+  [[0, W], [1, H]].forEach(([k, M]) => {
+    if(Math.abs(d[k]) < 1e-9){ return; }
+    const t1 = (m - p[k]) / d[k], t2 = (M - m - p[k]) / d[k];
+    lo = Math.max(lo, Math.min(t1, t2)); hi = Math.min(hi, Math.max(t1, t2));
+  });
+  return [add(p, mul(d, lo)), add(p, mul(d, hi))];
+}
+const arrowHead = (tip, dir, col) => {
+  const d = unit(dir), n = perp(d), b = sub(tip, mul(d, 12));
+  const p1 = add(b, mul(n, 5)), p2 = sub(b, mul(n, 5));
+  return `<polygon points="${f1(tip[0])},${f1(tip[1])} ${f1(p1[0])},${f1(p1[1])} ${f1(p2[0])},${f1(p2[1])}" fill="${col}"/>`;
+};
+const seg = (a, b, col, w, extra) => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" ${extra || ''}/>`;
+const dot = (p, col) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="4.5" fill="${col || DARK}"/>`;
+const lab = (p, o, t, col) => `<text x="${f1(p[0] + o[0])}" y="${f1(p[1] + o[1] + 6)}" font-size="19" font-style="italic" font-weight="700" text-anchor="middle" fill="${col || DARK}" ${HALO}>${t}</text>`;
+const ring = p => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="13" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="3 3"/>`;
+
+/* ========== 兩題的狀態（可拖曳的點） ========== */
+const ST = {
+  1:{L1:[40, 40], L2:[160, 330], P:[190, 150], tA:0.6},
+  2:{A:[300, 40], B:[390, 300], C:[70, 285], P:[150.5, 199.25], tP:0.35}
+};
+let prob = 1, k = 0;                              /* 目前題號、目前步驟 0..4 */
+const SIDE = (dir, away) => { const n = perp(dir); return dotp(n, away) > 0 ? mul(n, -1) : n; };
+
+/* 菱形法：V 為起點，r = VP；U 在 L 上（VU = r）；D = P + (U − V)，四邊 VP、VU、UD、PD 都等於 r */
+function build(n){
+  const s = ST[n], c = {n, valid:true};
+  if(n === 1){
+    const d = unit(sub(s.L2, s.L1));
+    c.V = add(s.L1, mul(sub(s.L2, s.L1), s.tA)); c.P = s.P;
+    const vp0 = sub(c.P, c.V), cand = [d, mul(d, -1)].sort((x, y) => dotp(y, vp0) - dotp(x, vp0));   /* 先試銳角那一邊 */
+    const fits = u => [add(c.V, mul(u, len(vp0))), add(c.P, mul(u, len(vp0)))].every(inside);
+    c.u = fits(cand[0]) || !fits(cand[1]) ? cand[0] : cand[1];
+    c.names = {V:'A', U:'B', D:'D'};
+  } else {
+    c.V = s.C; c.P = s.P; c.u = unit(sub(s.B, s.C));
+    c.names = {V:'C', U:'E', D:'F'};
+  }
+  const vp = sub(c.P, c.V); c.r = len(vp); c.w = unit(vp);
+  c.valid = c.r > 40 && Math.abs(crs(c.w, c.u)) > 0.2;
+  c.U = add(c.V, mul(c.u, c.r)); c.D = add(c.P, mul(c.u, c.r));
+  c.aw = ang(c.w); c.au = ang(c.u); c.sgn = norm(c.au - c.aw) > 0 ? 1 : -1;
+  return c;
+}
+const MARG = 10 * Math.PI / 180;
+const inside = p => p[0] >= 16 && p[0] <= W - 16 && p[1] >= 16 && p[1] <= H - 16;
+
+/* 可拖曳的點：[代號, 位置] */
+function handles(c){
+  const s = ST[c.n];
+  if(c.n === 1){ return [['P', s.P], ['L1', s.L1], ['L2', s.L2], ['V', c.V]]; }
+  return [['P', s.P], ['A', s.A], ['B', s.B], ['C', s.C]];
+}
+
+let T = 1;                                           /* 目前這一步的動畫進度 0..1 */
+const prog = j => j < k ? 1 : (j === k ? T : 0);       /* 第 j 步畫到哪裡了 */
+const sweepArc = (c0, r, a1, a2, p) => p <= 0 ? '' : `<path d="${arcPath(c0, r, a1, a1 + norm(a2 - a1) * Math.min(1, p) * (Math.abs(norm(a2 - a1)) > 0 ? 1 : 0))}" fill="none" stroke="${ORANGE}" stroke-width="2.2" stroke-linecap="round"/>`;
+const rLab = (p, q, away) => { const m = mul(add(p, q), .5); return lab(m, mul(unit(away), 15), 'r', '#64748b'); };
+
+function figure(c){
+  const N = c.names, s = ST[c.n];
+  let o = '';
+  if(c.n === 1){
+    const ext = clipLine(s.L1, sub(s.L2, s.L1), 4);
+    o += seg(ext[0], ext[1], '#94a3b8', 2, 'stroke-dasharray="2 6"') + seg(s.L1, s.L2, DARK, 3.5);
+    o += lab(add(s.L2, mul(unit(sub(s.L2, s.L1)), 18)), [0, 0], 'L');
+  } else {
+    o += `<polygon points="${s.A} ${s.B} ${s.C}" fill="#f8fafc" stroke="${DARK}" stroke-width="3" stroke-linejoin="round"/>`;
+    const cen = mul(add(add(s.A, s.B), s.C), 1 / 3);
+    o += lab(add(s.A, mul(unit(sub(s.A, cen)), 20)), [0, 0], 'A') + lab(add(s.B, mul(unit(sub(s.B, cen)), 20)), [0, 0], 'B');
+  }
+  const rings = () => handles(c).map(([id, p]) => ring(p)).join('');
+  if(!c.valid){ return o + dot(c.P) + lab(c.P, [-16, -4], 'P') + rings(); }
+  const outV = mul(unit(add(c.w, c.u)), -21), inD = mul(unit(add(c.w, c.u)), 21);
+  const sideU = mul(SIDE(c.u, c.w), 17), sideP = mul(SIDE(c.w, c.u), 17);
+  const p1 = prog(1), p2 = prog(2), p3 = prog(3), p4 = prog(4), p5 = prog(5);
+  const rhombus = [c.V, c.P, c.D, c.U].map(p => f1(p[0]) + ',' + f1(p[1])).join(' ');
+  if(p5 > 0){ o += `<polygon points="${rhombus}" fill="#f59e0b" fill-opacity="${(0.14 * p5).toFixed(3)}" stroke="${ORANGE}" stroke-opacity="${p5.toFixed(3)}" stroke-width="1.6" stroke-dasharray="5 4"/>`; }
+  if(p1 > 0){ o += dot(c.V, ORANGE) + lab(c.V, outV, N.V); }
+  /* 步驟 2：先拉出虛線 A→P（半徑 r），再由 P 畫弧到 B */
+  if(p2 > 0){
+    const e = Math.min(1, p2 / 0.35), q = Math.max(0, (p2 - 0.35) / 0.65);
+    o += seg(c.V, add(c.V, mul(sub(c.P, c.V), e)), '#64748b', 2, 'stroke-dasharray="5 4"');
+    if(e >= 1){ o += rLab(c.V, c.P, sideP); }
+    o += sweepArc(c.V, c.r, c.aw - c.sgn * 0.08, c.au + c.sgn * 0.2, q);
+    if(q >= 1){ o += dot(c.U, ORANGE) + lab(c.U, sideU, N.U); }
+  }
+  /* 步驟 3：以 B 為圓心畫弧；步驟 4：以 P 為圓心畫弧，交於 D */
+  const aU = ang(sub(c.D, c.U)), aP = ang(sub(c.D, c.P)), HALF = 0.45;
+  if(p3 > 0){
+    o += sweepArc(c.U, c.r, aU - c.sgn * HALF, aU + c.sgn * HALF, p3);
+    if(p3 < 1){ const tip = at(c.U, c.r, aU - c.sgn * HALF + c.sgn * 2 * HALF * p3); o += seg(c.U, tip, '#94a3b8', 1.6, 'stroke-dasharray="4 4"'); }
+  }
+  if(p4 > 0){
+    o += sweepArc(c.P, c.r, aP - c.sgn * HALF, aP + c.sgn * HALF, p4);
+    if(p4 < 1){ const tip = at(c.P, c.r, aP - c.sgn * HALF + c.sgn * 2 * HALF * p4); o += seg(c.P, tip, '#94a3b8', 1.6, 'stroke-dasharray="4 4"'); }
+    if(p4 >= 1){ o += dot(c.D, ORANGE) + lab(c.D, inD, N.D); }
+  }
+  /* 步驟 5：連線 P→D，向兩端延長 */
+  if(p5 > 0){
+    const e = clipLine(c.P, c.u, 10), pa = add(c.P, mul(sub(e[0], c.P), p5)), pb = add(c.P, mul(sub(e[1], c.P), p5));
+    o += seg(pa, pb, BLUE, 3.5);
+    if(p5 >= 1){ o += arrowHead(e[0], sub(e[0], e[1]), BLUE) + arrowHead(e[1], sub(e[1], e[0]), BLUE); }
+    const cen = mul(add(add(c.V, c.P), add(c.D, c.U)), .25);
+    [[c.V, c.P], [c.V, c.U], [c.U, c.D], [c.P, c.D]].forEach(([x, y]) => { if(p5 >= 1){ o += rLab(x, y, sub(mul(add(x, y), .5), cen)); } });
+  }
+  o += dot(c.P) + lab(c.P, sideP, 'P');
+  return o + rings();
+}
+
+function liveText(c){
+  if(!c.valid){ return c.n === 1 ? '⚠️ $P$ 太靠近直線 $L$ 了，把 $P$ 拖遠一點，才有地方作平行線。' : '⚠️ 三角形太扁了，把頂點拖開一點。'; }
+  if(k < 5){ return ''; }
+  const N = c.names, q = x => (x / 20).toFixed(2);
+  const d = (a, b) => len(sub(a, b));
+  const par = Math.abs(crs(unit(sub(c.D, c.P)), c.u)) < 1e-9;
+  const ol = (x, y) => R`\overline{${x}${y}}`, rel = par ? PAR : NPAR, tg2 = c.n === 1 ? 'L' : R`\overline{BC}`;
+  return R`$${ol(N.V, 'P')}=${ol(N.V, N.U)}=${ol(N.U, N.D)}=${ol('P', N.D)}=r$（四邊一樣長），所以四邊形 $${N.V}P${N.D}${N.U}$ 是菱形，$${ol('P', N.D)}${rel}${tg2}$ ✓`;
+}
+
+/* ========== 解說文字（步驟沿用原本的四個步驟） ========== */
+function stepsFor(c){
+  const N = c.names, A = N.V, B = N.U, D = N.D, tgt = c.n === 1 ? '$L$' : '$\\overline{BC}$';
+  const first = c.n === 1
+    ? [tg('步驟 1：在直線 $L$ 上點出一個起始點', R`在 $L$ 上<b>任取一點</b>當作 $${A}$（可以拖拖看）。`), R`$${A}$ 是之後作圖的圓心。它在 $L$ 上，$P$ 在 $L$ 外，$\overline{${A}P}$ 的長度就是之後要用的半徑。`]
+    : [tg('步驟 1：找起始點', R`$P$ 在 $\overline{AC}$ 上，$C$ 在 $\overline{BC}$ 上，就用<b>現成的 $C$ 點</b>當起始點，不用另外找。`), R`$C$ 是之後作圖的圓心，$\overline{CP}$ 的長度就是之後要用的半徑。`];
+  return [
+    first,
+    [tg(`步驟 2：以 $${A}$ 為圓心畫弧`, R`連接 $${A}$、$P$，以 $${A}$ 為圓心、$\overline{${A}P}$ 長為半徑畫弧，交${tgt}於 $${B}$ 點。`), R`這個半徑記作 $r$，所以 $\overline{${A}P}=r$、$\overline{${A}${B}}=r$，兩條邊一樣長。`],
+    [tg(`步驟 3：以 $${B}$ 為圓心畫弧`, R`以 $${B}$ 為圓心、<b>相同半徑</b>（$\overline{${A}P}$ 長，也就是 $r$）畫弧。`), ''],
+    [tg(`步驟 4：以 $P$ 為圓心畫弧`, R`再以 $P$ 為圓心、<b>相同半徑</b> $r$ 畫弧，兩個弧交於 $${D}$ 點。`), R`$${D}$ 同時在兩個弧上，所以 $\overline{${B}${D}}=r$、$\overline{P${D}}=r$。四個邊 $\overline{${A}P}$、$\overline{${A}${B}}$、$\overline{${B}${D}}$、$\overline{P${D}}$ 都等於 $r$。`],
+    [tg('步驟 5：連接 $P$、$' + D + '$', R`連接 $P$、$${D}$（畫直線，向兩端延長），就是通過 $P$ 點且平行${tgt}的直線。`), R`四邊形 $${A}P${D}${B}$ 四邊都相等，是<b>菱形</b>。菱形的對邊平行，所以 $\overline{P${D}}\mathbin{/\!/}\overline{${A}${B}}$，也就是平行${tgt}。`]
+  ];
+}
+function whyText(c){
+  const N = c.names;
+  return R`<b>為什麼這樣作會平行？</b><br>四邊形 $${N.V}P${N.D}${N.U}$ 的四個邊 $\overline{${N.V}P}=\overline{${N.V}${N.U}}=\overline{${N.U}${N.D}}=\overline{P${N.D}}$，四邊相等的四邊形是<b>菱形</b>，菱形是平行四邊形，對邊平行。所以 $\overleftrightarrow{P${N.D}}\mathbin{/\!/}\overleftrightarrow{${N.V}${N.U}}$，而 $\overleftrightarrow{${N.V}${N.U}}$ 就是${c.n === 1 ? ' $L$ ' : ' $\\overline{BC}$ 所在的直線'}。`;
+}
+const STEM = {
+  1:R`第 1 題：通過 $P$ 點，作一直線平行 $L$。`,
+  2:R`第 2 題：通過 $P$ 點，作一直線平行 $\overline{BC}$。`
+};
+
+/* ========== 畫面更新 ========== */
+function render(){
+  const c = build(prob);
+  $id('stage').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="尺規作圖" style="touch-action:none;cursor:default">${figure(c)}</svg>`;
+  const lv = $id('live'), t = liveText(c);
+  lv.classList.toggle('hidden', !t); if(lv.dataset.t !== t){ lv.dataset.t = t; lv.innerHTML = t; typeset(lv); }
+  return c;
+}
+function renderSteps(){
+  const c = build(prob), L = stepsFor(c);
+  $id('steps').innerHTML = L.map((l, i) => `<div class="op-line ${i === L.length - 1 ? 'success' : (i === k - 1 ? 'focus' : '')} ${i < k ? 'show' : ''}" style="text-align:left">${l[0]}${l[1] ? `<div class="text-xs mt-1" style="color:#64748b">💬 ${l[1]}</div>` : ''}</div>`).join('');
+  const w = $id('why'); w.innerHTML = whyText(c); w.classList.toggle('hidden', k < 5);
+  $id('btnPrev').disabled = (k === 0); $id('btnNext').disabled = (k === 5);
+  $id('btnPrev').style.opacity = k === 0 ? .45 : 1; $id('btnNext').style.opacity = k === 5 ? .45 : 1;
+  typeset($id('steps')); typeset(w);
+}
+let raf = 0;
+function stopAnim(){ if(raf){ cancelAnimationFrame(raf); raf = 0; } T = 1; }
+const DUR = {2:1800, 3:1100, 4:1100, 5:900};
+function playAnim(){
+  stopAnim();
+  if(window.NOANIM || !DUR[k] || !window.requestAnimationFrame){ render(); return; }
+  T = 0; const t0 = performance.now(), d = DUR[k];
+  const tick = now => { T = Math.min(1, (now - t0) / d); render(); if(T < 1){ raf = requestAnimationFrame(tick); } else { raf = 0; } };
+  render(); raf = requestAnimationFrame(tick);
+}
+function refresh(){ stopAnim(); render(); renderSteps(); }
+function stepBy(d){
+  const nk = clamp(k + d, 0, 5); if(nk === k){ return; }
+  k = nk; renderSteps(); if(d > 0){ playAnim(); } else { stopAnim(); render(); }
+}
+function stepTo(n){ k = n; refresh(); }
+function setProb(n){
+  prob = n; k = 0;
+  $id('tab1').className = 'btn-ghost' + (n === 1 ? ' sel' : ''); $id('tab2').className = 'btn-ghost' + (n === 2 ? ' sel' : '');
+  const s = $id('stem'); s.innerHTML = STEM[n]; typeset(s);
+  refresh();
+}
+
+/* ========== 拖曳 ========== */
+let grab = null;
+function toSvg(ev){
+  const svg = $id('stage').querySelector('svg'), r = svg.getBoundingClientRect();
+  return [(ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H];
+}
+const inBox = p => [clamp(p[0], 22, W - 22), clamp(p[1], 22, H - 22)];
+function applyDrag(id, pt){
+  const snap = JSON.stringify(ST[prob]);
+  moveRaw(id, pt);
+  const c = build(prob);
+  if(c.valid && !(inside(c.U) && inside(c.D))){ ST[prob] = JSON.parse(snap); }      /* 作圖會跑出畫面時，不讓這個點再往外拖 */
+}
+function moveRaw(id, pt){
+  const s = ST[prob];
+  if(prob === 1){
+    if(id === 'P'){ s.P = inBox(pt); }
+    else if(id === 'L1' || id === 'L2'){ const q = inBox(pt), o = id === 'L1' ? s.L2 : s.L1; if(len(sub(q, o)) > 120){ s[id] = q; } }
+    else if(id === 'V'){ const d = sub(s.L2, s.L1); s.tA = clamp(dotp(sub(pt, s.L1), d) / dotp(d, d), 0.08, 0.92); }
+  } else {
+    if(id === 'P'){ const d = sub(s.A, s.C); s.tP = clamp(dotp(sub(pt, s.C), d) / dotp(d, d), 0.2, 0.85); }
+    else if(id === 'A' || id === 'B' || id === 'C'){ s[id] = inBox(pt); }
+    s.P = add(s.C, mul(sub(s.A, s.C), s.tP));
+  }
+}
+function grabAt(pt){
+  if(raf){ stopAnim(); render(); }
+  const hs = handles(build(prob)); let best = null, bd = 26;
+  hs.forEach(([id, p]) => { const d = len(sub(pt, p)); if(d < bd){ bd = d; best = id; } });
+  return best;
+}
+function mountDrag(){
+  const b = $id('stage');
+  b.addEventListener('pointerdown', ev => { const id = grabAt(toSvg(ev)); if(id){ grab = id; try{ b.setPointerCapture(ev.pointerId); }catch(_){} ev.preventDefault(); } });
+  b.addEventListener('pointermove', ev => {
+    if(!grab){ const id = grabAt(toSvg(ev)), sv = b.querySelector('svg'); if(sv){ sv.style.cursor = id ? 'grab' : 'default'; } return; }
+    applyDrag(grab, toSvg(ev)); render();
+  });
+  ['pointerup', 'pointercancel'].forEach(t => b.addEventListener(t, () => { grab = null; }));
+}
+
+window.addEventListener('load', () => { mountDrag(); setProb(1); typeset(document.body); });
+</script>
+</body>
+</html>
