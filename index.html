@@ -71,6 +71,7 @@
   input[type=range]{width:100%;margin-top:.3rem}
 </style>
 </head>
+<style>.hl{color:#ea580c;font-weight:900}.actchip{display:inline-block;background:#ea580c;color:#fff;font-weight:900;font-size:15px;padding:1px 12px;border-radius:999px;margin-right:8px}#live{font-size:15px}</style>
 <body class="p-4 md:p-8">
 <div class="max-w-4xl mx-auto">
 
@@ -79,6 +80,10 @@
     <p class="text-lg text-slate-500 font-bold mt-1">解題說明</p>
   </header>
 
+  <div class="flex justify-center gap-2 mb-2">
+    <button id="mCompass" class="btn-ghost" aria-label="用圓規畫" onclick="setMode('compass')">🧭 用圓規畫</button>
+    <button id="mShow" class="btn-ghost" aria-label="看示範" onclick="setMode('show')">👀 看示範</button>
+  </div>
   <div class="flex justify-center gap-2 mb-4" role="tablist">
     <button id="tab1" class="btn-ghost sel" aria-label="第 1 題" onclick="setProb(1)">第 1 題　作平行 $L$</button>
     <button id="tab2" class="btn-ghost" aria-label="第 2 題" onclick="setProb(2)">第 2 題　作平行 $\overline{BC}$</button>
@@ -89,7 +94,7 @@
     <div class="grid md:grid-cols-2 gap-4 items-start">
       <div>
         <div class="planebox" id="stage" style="touch-action:none"></div>
-        <div class="text-xs text-slate-500 mt-2">💡 有<b>虛線圈圈</b>的點都可以<b>拖曳</b>。隨便拉拉看，作法永遠成立！（為了讓整個作圖都看得到，拖到會超出畫面時，點會停住。）</div>
+        <div class="text-xs text-slate-500 mt-2" id="tip"></div>
         <div id="live" class="mt-2 p-3 rounded-lg note-info text-sm hidden"></div>
       </div>
       <div>
@@ -97,7 +102,8 @@
         <div class="flex flex-wrap items-center gap-2 mt-3">
           <button class="btn-ghost" aria-label="上一步" id="btnPrev" onclick="stepBy(-1)">上一步</button>
           <button class="btn-main" aria-label="下一步" id="btnNext" onclick="stepBy(1)">下一步</button>
-          <button class="btn-ghost" aria-label="看完整作法" onclick="stepTo(5)">看完整作法</button>
+          <button class="btn-ghost" aria-label="看完整作法" id="btnAll" onclick="stepTo(5)">看完整作法</button>
+          <button class="btn-ghost" aria-label="幫我畫這一步" id="btnHelp" onclick="helpStep()">🪄 幫我畫這一步</button>
           <button class="btn-ghost" aria-label="重新開始" onclick="stepTo(0)">重新開始</button>
         </div>
         <div id="why" class="hidden mt-4 p-4 rounded-lg note-ok text-sm"></div>
@@ -118,7 +124,8 @@ const katexConfig = {
 function typeset(el){ if(window.renderMathInElement){ renderMathInElement(el || document.body, katexConfig); } }
 function $id(i){ return document.getElementById(i); }
 const BLUE = '#2563eb', ORANGE = '#ea580c', DARK = '#334155';
-const tg = (t, html) => `<span class="optag">${t}</span>${html}`;
+const tg = (t, html) => `<span class="optag">${t.replace('畫弧', '<span class="hl">畫弧</span>')}</span>${html}`;
+const chip = t => `<span class="actchip">${t}</span>`;
 const HALO = 'stroke="#fff" stroke-width="4" paint-order="stroke"';
 
 /* ========== 幾何小工具（SVG 座標，y 向下） ========== */
@@ -198,15 +205,90 @@ const inside = p => p[0] >= 16 && p[0] <= W - 16 && p[1] >= 16 && p[1] <= H - 16
 /* 可拖曳的點：[代號, 位置] */
 function handles(c){
   const s = ST[c.n];
+  if(DRAW && k >= 2){
+    if(COMPASS && k < 5 && T < 1 && c.valid && CP.ph !== 'draw'){ return CP.ph === 'needle' ? [['cn', CP.nd]] : [['cp', cpPencil(c)]]; }
+    if(COMPASS && k === 5 && T < 1 && c.valid && RL.ph !== 'draw'){ return RL.ph === 'a' ? [['ra', RL.a]] : [['rb', add(RL.a, mul([Math.cos(RL.an), Math.sin(RL.an)], rlGrabT(c)))]]; }
+    return penOn(c) ? [['pen', penTip(c)]] : [];
+  }
   if(c.n === 1){ return [['P', s.P], ['L1', s.L1], ['L2', s.L2], ['V', c.V]]; }
   return [['P', s.P], ['A', s.A], ['B', s.B], ['C', s.C]];
 }
 
+let COMPASS = false;                                 /* 用圓規畫（DRAW 也會是 true） */
+let CP = {ph:'needle', nd:[46, 320], an:-1, rad:60};  /* 圓規：階段 needle 放針尖 / open 張開 / draw 畫弧；針尖位置、筆尖方向、開口 */
+let RL = {ph:'a', a:[46, 40], an:0.35};                /* 直尺：a 放到 P → b 轉到對準 D → draw 沿邊畫線 */
+let DRAW = true;                                     /* true＝學生自己畫；false＝看示範 */
+const A1OFF = 0.3, HALF = 0.45;
 let T = 1;                                           /* 目前這一步的動畫進度 0..1 */
 const prog = j => j < k ? 1 : (j === k ? T : 0);       /* 第 j 步畫到哪裡了 */
 const sweepArc = (c0, r, a1, a2, p) => p <= 0 ? '' : `<path d="${arcPath(c0, r, a1, a1 + norm(a2 - a1) * Math.min(1, p) * (Math.abs(norm(a2 - a1)) > 0 ? 1 : 0))}" fill="none" stroke="${ORANGE}" stroke-width="2.2" stroke-linecap="round"/>`;
 const rLab = (p, q, away) => { const m = mul(add(p, q), .5); return lab(m, mul(unit(away), 15), 'r', '#64748b'); };
 
+/* 學生自己畫時的「圓規筆尖」：第 2~4 步沿弧線拖，第 5 步從 P 拖到 D */
+function penSpec(c, st){
+  if(st === 2){ const a1 = c.aw - c.sgn * A1OFF, a2 = c.au + c.sgn * 0.2, d = norm(a2 - a1); return {ctr:c.V, a1, a2, tU:(Math.abs(norm(c.au - c.aw)) + A1OFF) / Math.abs(d)}; }
+  if(st === 3){ const a = ang(sub(c.D, c.U)); return {ctr:c.U, a1:a - c.sgn * HALF, a2:a + c.sgn * HALF}; }
+  const a = ang(sub(c.D, c.P)); return {ctr:c.P, a1:a - c.sgn * HALF, a2:a + c.sgn * HALF};
+}
+function penTip(c){
+  if(k === 5){ return add(c.P, mul(sub(c.D, c.P), T)); }
+  const sp = penSpec(c, k); return at(sp.ctr, c.r, sp.a1 + norm(sp.a2 - sp.a1) * T);
+}
+const penOn = c => DRAW && c.valid && k >= 2 && T < 1 && (!COMPASS || (k < 5 ? CP.ph === 'draw' : RL.ph === 'draw'));
+const penRing = p => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="13" fill="#fff7ed" fill-opacity=".9" stroke="${ORANGE}" stroke-width="2.6" stroke-dasharray="3 3"><animate attributeName="r" values="12;17;12" dur="1.3s" repeatCount="indefinite"/></circle><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="4" fill="${ORANGE}"/>`;
+
+/* ========== 模擬圓規 ========== */
+const cpPencil = c => at(CP.nd, CP.rad, CP.an);
+function cpInit(kk, done){
+  const c = build(prob);
+  if(done){ const sp = penSpec(c, kk); CP = {ph:'draw', nd:sp.ctr, an:sp.a2, rad:c.r}; }
+  else if(kk === 2){ CP = {ph:'needle', nd:[46, 320], an:-1, rad:60}; }
+  else { const sp = penSpec(c, kk - 1); CP = {ph:'needle', nd:sp.ctr, an:sp.a2, rad:c.r}; }
+}
+function cpToDraw(c){ const sp = penSpec(c, k); CP.ph = 'draw'; CP.nd = sp.ctr; CP.rad = c.r; CP.an = sp.a1; T = 0; renderSteps(); }
+const ringG = (p, col, dash, pulse) => `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${pulse ? 14 : 16}" fill="${pulse ? '#fff7ed' : 'none'}" fill-opacity=".85" stroke="${col}" stroke-width="2.4" stroke-dasharray="${dash}">${pulse ? '<animate attributeName="r" values="12;17;12" dur="1.3s" repeatCount="indefinite"/>' : ''}</circle>`;
+function compassSvg(c){
+  const sp = penSpec(c, k);
+  const drawing = CP.ph === 'draw', N = drawing ? sp.ctr : CP.nd, Q = drawing ? penTip(c) : cpPencil(c);
+  const m = mul(add(N, Q), .5), v = sub(Q, N), rad = Math.max(len(v), 1), nrm = [v[1] / rad, -v[0] / rad];
+  const lg = rad * 0.5 + 90, h = Math.sqrt(Math.max(lg * lg - rad * rad / 4, 400));
+  let H1 = add(m, mul(nrm, h)), H2 = sub(m, mul(nrm, h));
+  const bad = p => Math.max(0, 8 - p[1]) + Math.max(0, p[1] - (H - 8)) + Math.max(0, 8 - p[0]) + Math.max(0, p[0] - (W - 8));
+  const Hh = bad(H1) <= bad(H2) ? H1 : H2, up = unit(sub(Hh, m));
+  let o = '<g opacity=".92">';
+  o += seg(N, Hh, '#475569', 5) + seg(Q, Hh, '#94a3b8', 5);
+  o += seg(Hh, add(Hh, mul(up, 24)), '#334155', 7);
+  o += `<circle cx="${f1(Hh[0])}" cy="${f1(Hh[1])}" r="7" fill="#cbd5e1" stroke="#334155" stroke-width="2"/>`;
+  o += `<circle cx="${f1(N[0])}" cy="${f1(N[1])}" r="3.5" fill="#0f172a"/><circle cx="${f1(Q[0])}" cy="${f1(Q[1])}" r="4.5" fill="${ORANGE}"/></g>`;
+  if(c.valid && T < 1){
+    const guideTo = (from, to) => { const gd = sub(to, from), gl = len(gd); return gl > 30 ? seg(from, sub(to, mul(unit(gd), 18)), '#94a3b8', 3, 'stroke-opacity=".6" stroke-dasharray="2 7"') + arrowHead(sub(to, mul(unit(gd), 16)), gd, '#94a3b8') : ''; };
+    if(CP.ph === 'needle'){ o = guideTo(CP.nd, sp.ctr) + o + ringG(sp.ctr, '#16a34a', '4 3', false) + ringG(CP.nd, ORANGE, '3 3', true); }
+    else if(CP.ph === 'open'){ o = guideTo(Q, c.P) + o + ringG(c.P, '#16a34a', '4 3', false) + ringG(Q, ORANGE, '3 3', true); }
+    else { o += penRing(Q); }
+  }
+  return o;
+}
+/* ========== 直尺 ========== */
+const rlLen = c => Math.max(len(sub(c.D, c.P)) + 12, 90);
+function rlGrabT(c){ let t = rlLen(c); const dir = [Math.cos(RL.an), Math.sin(RL.an)]; while(t > 40 && !inside(add(RL.a, mul(dir, t)))){ t -= 4; } return t; }
+function rlInit(){ RL = {ph:'a', a:[46, 40], an:0.35}; }
+function rlToDraw(c){ RL.ph = 'draw'; RL.a = c.P; RL.an = ang(sub(c.D, c.P)); T = 0; renderSteps(); }
+function rulerSvg(c){
+  const dir = [Math.cos(RL.an), Math.sin(RL.an)], L = rlLen(c);
+  if(RL.ph === 'draw' && T >= 1){ return ''; }                      /* 線畫好後把直尺收起來，免得擋住圖 */
+  let nn = [-dir[1], dir[0]]; if(dotp(nn, sub(c.V, c.P)) > 0){ nn = mul(nn, -1); }     /* 直尺放在菱形的另一側，不擋住圖 */
+  const s0 = sub(RL.a, mul(dir, 30)), e0 = add(RL.a, mul(dir, L)), q = (p, k2) => add(p, mul(nn, k2));
+  const pts = [s0, e0, q(e0, 24), q(s0, 24)].map(p => f1(p[0]) + ',' + f1(p[1])).join(' ');
+  let o = `<g opacity=".9"><polygon points="${pts}" fill="#fde68a" fill-opacity=".62" stroke="#b45309" stroke-width="1.6" stroke-linejoin="round"/>`;
+  for(let d0 = -30, i = 0; d0 <= L; d0 += 10, i++){ const p = add(RL.a, mul(dir, d0)); o += seg(p, q(p, i % 5 === 0 ? 11 : 6), '#b45309', 1); }
+  o += seg(s0, e0, '#b45309', 2.4) + '</g>';
+  if(c.valid && T < 1){
+    if(RL.ph === 'a'){ const gd = sub(c.P, RL.a); if(len(gd) > 30){ o = seg(RL.a, sub(c.P, mul(unit(gd), 18)), '#94a3b8', 3, 'stroke-opacity=".6" stroke-dasharray="2 7"') + arrowHead(sub(c.P, mul(unit(gd), 16)), gd, '#94a3b8') + o; } o += ringG(c.P, '#16a34a', '4 3', false) + ringG(RL.a, ORANGE, '3 3', true); }
+    else if(RL.ph === 'b'){ o += ringG(c.D, '#16a34a', '4 3', false) + ringG(add(RL.a, mul(dir, rlGrabT(c))), ORANGE, '3 3', true); }
+    else { o += penRing(penTip(c)); }
+  }
+  return o;
+}
 function figure(c){
   const N = c.names, s = ST[c.n];
   let o = '';
@@ -223,20 +305,32 @@ function figure(c){
   if(!c.valid){ return o + dot(c.P) + lab(c.P, [-16, -4], 'P') + rings(); }
   const outV = mul(unit(add(c.w, c.u)), -21), inD = mul(unit(add(c.w, c.u)), 21);
   const sideU = mul(SIDE(c.u, c.w), 17), sideP = mul(SIDE(c.w, c.u), 17);
-  const p1 = prog(1), p2 = prog(2), p3 = prog(3), p4 = prog(4), p5 = prog(5);
+  const p1 = prog(1), p2 = (DRAW && k === 2) ? ((COMPASS && CP.ph !== 'draw' && T === 0) ? 0 : 0.35 + 0.65 * T) : prog(2), p3 = prog(3), p4 = prog(4), p5 = prog(5);
   const rhombus = [c.V, c.P, c.D, c.U].map(p => f1(p[0]) + ',' + f1(p[1])).join(' ');
   if(p5 > 0){ o += `<polygon points="${rhombus}" fill="#f59e0b" fill-opacity="${(0.14 * p5).toFixed(3)}" stroke="${ORANGE}" stroke-opacity="${p5.toFixed(3)}" stroke-width="1.6" stroke-dasharray="5 4"/>`; }
+  /* 灰色軌跡：告訴學生這一步要往哪裡畫 */
+  if(DRAW && COMPASS && c.valid && T < 1){
+    if(k >= 2 && k <= 4 && CP.ph === 'draw'){
+      const sp = penSpec(c, k), d = norm(sp.a2 - sp.a1), sg = d > 0 ? 1 : -1, e = at(sp.ctr, c.r, sp.a2), tdir = mul([-Math.sin(sp.a2), Math.cos(sp.a2)], sg);
+      o += `<path d="${arcPath(sp.ctr, c.r, sp.a1, sp.a2)}" fill="none" stroke="#94a3b8" stroke-opacity=".5" stroke-width="9" stroke-linecap="round" stroke-dasharray="1 11"/>` + arrowHead(add(e, mul(tdir, 6)), tdir, '#94a3b8');
+      const mm = at(sp.ctr, c.r + 22, sp.a1 + d * 0.5);
+      o += `<text x="${f1(mm[0])}" y="${f1(mm[1])}" font-size="13" font-weight="800" text-anchor="middle" fill="#64748b" ${HALO}>沿著灰色軌跡畫弧</text>`;
+    } else if(k === 5 && RL.ph === 'draw'){
+      const dd = unit(sub(c.D, c.P));
+      o += seg(c.P, c.D, '#94a3b8', 9, 'stroke-opacity=".5" stroke-dasharray="1 11"') + arrowHead(add(c.D, mul(dd, 6)), dd, '#94a3b8');
+    }
+  }
   if(p1 > 0){ o += dot(c.V, ORANGE) + lab(c.V, outV, N.V); }
   /* 步驟 2：先拉出虛線 A→P（半徑 r），再由 P 畫弧到 B */
   if(p2 > 0){
     const e = Math.min(1, p2 / 0.35), q = Math.max(0, (p2 - 0.35) / 0.65);
     o += seg(c.V, add(c.V, mul(sub(c.P, c.V), e)), '#64748b', 2, 'stroke-dasharray="5 4"');
     if(e >= 1){ o += rLab(c.V, c.P, sideP); }
-    o += sweepArc(c.V, c.r, c.aw - c.sgn * 0.08, c.au + c.sgn * 0.2, q);
+    o += sweepArc(c.V, c.r, c.aw - c.sgn * A1OFF, c.au + c.sgn * 0.2, q);
     if(q >= 1){ o += dot(c.U, ORANGE) + lab(c.U, sideU, N.U); }
   }
   /* 步驟 3：以 B 為圓心畫弧；步驟 4：以 P 為圓心畫弧，交於 D */
-  const aU = ang(sub(c.D, c.U)), aP = ang(sub(c.D, c.P)), HALF = 0.45;
+  const aU = ang(sub(c.D, c.U)), aP = ang(sub(c.D, c.P));
   if(p3 > 0){
     o += sweepArc(c.U, c.r, aU - c.sgn * HALF, aU + c.sgn * HALF, p3);
     if(p3 < 1){ const tip = at(c.U, c.r, aU - c.sgn * HALF + c.sgn * 2 * HALF * p3); o += seg(c.U, tip, '#94a3b8', 1.6, 'stroke-dasharray="4 4"'); }
@@ -255,12 +349,33 @@ function figure(c){
     [[c.V, c.P], [c.V, c.U], [c.U, c.D], [c.P, c.D]].forEach(([x, y]) => { if(p5 >= 1){ o += rLab(x, y, sub(mul(add(x, y), .5), cen)); } });
   }
   o += dot(c.P) + lab(c.P, sideP, 'P');
-  return o + rings();
+  return o + (DRAW && k >= 2 ? (COMPASS ? (k < 5 ? compassSvg(c) : rulerSvg(c)) : (penOn(c) ? penRing(penTip(c)) : '')) : rings());
 }
 
 function liveText(c){
   if(!c.valid){ return c.n === 1 ? '⚠️ $P$ 太靠近直線 $L$ 了，把 $P$ 拖遠一點，才有地方作平行線。' : '⚠️ 三角形太扁了，把頂點拖開一點。'; }
-  if(k < 5){ return ''; }
+  const N0 = c.names, tg0 = c.n === 1 ? '$L$' : R`$\overline{BC}$`;
+  if(DRAW && !(k === 5 && T >= 1)){
+    if(k === 1){ return c.n === 1 ? `✏️ 拖曳有<b>虛線圈圈</b>的橘點，把 $${N0.V}$ 放在 $L$ 上任何一個位置，再按「下一步」。` : `✏️ $C$ 已經是起始點了，直接按「下一步」。`; }
+    if(T >= 1){ return '✅ 這一步畫好了，按「下一步」。'; }
+    if(COMPASS && k === 5){
+      if(RL.ph === 'a'){ return chip('擺直尺') + R`拿起<b>直尺</b>：拖曳直尺（閃動的圈圈），把直尺的邊緣放到 $P$ 點上（綠色圈圈）。`; }
+      if(RL.ph === 'b'){ return chip('轉直尺') + R`以 $P$ 為轉軸，轉動直尺，讓邊緣也通過 $${N0.D}$ 點（綠色圈圈）。這樣直尺的邊就連起 $P$、$${N0.D}$。`; }
+      return chip('畫直線') + R`直尺放好了！沿著直尺的邊，拖曳<b>筆尖</b>從 $P$ 畫到 $${N0.D}$（跟著灰色軌跡走）。`;
+    }
+    if(COMPASS && k < 5){
+      const nm = [0, 0, N0.V, N0.U, 'P'][k];
+      if(CP.ph === 'needle'){ return k === 2 ? chip('放針尖') + R`拖曳圓規的<b>針尖</b>（閃動的圈圈），放到 $${N0.V}$ 點（綠色圈圈）上。` : chip('搬針尖') + R`圓規的開口<b>不要動</b>（還是 $r$）。拖曳<b>針尖</b>，搬到 $${nm}$ 點（綠色圈圈）上。`; }
+      if(CP.ph === 'open'){ return chip('張開圓規') + R`針尖已經固定在 $${N0.V}$。再拖曳<b>筆尖</b>，把圓規張開到剛好碰到 $P$ 點（綠色圈圈），這個開口長度就是 $r$。`; }
+      return chip('畫弧') + (k === 2 ? R`開口固定成 $r$ 了！現在要<b class="hl">畫弧</b>：拖曳<b>筆尖</b>，沿著灰色軌跡往 ${tg0} 的方向畫，畫過 $${N0.U}$ 點。` : R`現在要<b class="hl">畫弧</b>：以 $${nm}$ 為圓心，拖曳<b>筆尖</b>沿著灰色軌跡畫一小段弧${k === 4 ? R`，和上一段弧的交點就是 $${N0.D}$` : ''}。`);
+    }
+    return [0, 0,
+      R`✏️ 圓規已經張開成 $r$。拖曳<b>閃動的筆尖</b>，沿著弧線往 ${tg0} 的方向畫，畫過 $${N0.U}$ 點。`,
+      R`✏️ 以 $${N0.U}$ 為圓心、同樣的半徑 $r$，拖曳<b>閃動的筆尖</b>畫一小段弧。`,
+      R`✏️ 以 $P$ 為圓心、同樣的半徑 $r$，拖曳<b>閃動的筆尖</b>畫弧，和上一段弧的交點就是 $${N0.D}$。`,
+      R`✏️ 拖曳<b>閃動的筆尖</b>，從 $P$ 拉到 $${N0.D}$，畫出直線。`][k];
+  }
+  if(!DRAW && k < 5){ return ''; }
   const N = c.names, q = x => (x / 20).toFixed(2);
   const d = (a, b) => len(sub(a, b));
   const par = Math.abs(crs(unit(sub(c.D, c.P)), c.u)) < 1e-9;
@@ -302,9 +417,11 @@ function render(){
 function renderSteps(){
   const c = build(prob), L = stepsFor(c);
   $id('steps').innerHTML = L.map((l, i) => `<div class="op-line ${i === L.length - 1 ? 'success' : (i === k - 1 ? 'focus' : '')} ${i < k ? 'show' : ''}" style="text-align:left">${l[0]}${l[1] ? `<div class="text-xs mt-1" style="color:#64748b">💬 ${l[1]}</div>` : ''}</div>`).join('');
-  const w = $id('why'); w.innerHTML = whyText(c); w.classList.toggle('hidden', k < 5);
-  $id('btnPrev').disabled = (k === 0); $id('btnNext').disabled = (k === 5);
-  $id('btnPrev').style.opacity = k === 0 ? .45 : 1; $id('btnNext').style.opacity = k === 5 ? .45 : 1;
+  const fin = DRAW ? (k === 5 && T >= 1) : k === 5, w = $id('why'); w.innerHTML = whyText(c); w.classList.toggle('hidden', !fin);
+  const pd = DRAW ? k <= 1 : k === 0, nd = DRAW ? (k === 5 || T < 1) : k === 5;
+  $id('btnPrev').disabled = pd; $id('btnNext').disabled = nd;
+  $id('btnPrev').style.opacity = pd ? .45 : 1; $id('btnNext').style.opacity = nd ? .45 : 1;
+  $id('btnAll').classList.toggle('hidden', DRAW); $id('btnHelp').classList.toggle('hidden', !DRAW || k < 2 || T >= 1);
   typeset($id('steps')); typeset(w);
 }
 let raf = 0;
@@ -314,17 +431,28 @@ function playAnim(){
   stopAnim();
   if(window.NOANIM || !DUR[k] || !window.requestAnimationFrame){ render(); return; }
   T = 0; const t0 = performance.now(), d = DUR[k];
-  const tick = now => { T = Math.min(1, (now - t0) / d); render(); if(T < 1){ raf = requestAnimationFrame(tick); } else { raf = 0; } };
+  const tick = now => { T = Math.min(1, (now - t0) / d); render(); if(T < 1){ raf = requestAnimationFrame(tick); } else { raf = 0; if(DRAW){ renderSteps(); } } };
   render(); raf = requestAnimationFrame(tick);
 }
 function refresh(){ stopAnim(); render(); renderSteps(); }
 function stepBy(d){
+  if(DRAW){
+    const nk = clamp(k + d, 1, 5); if(nk === k || (d > 0 && T < 1)){ return; }
+    stopAnim(); k = nk; T = d > 0 ? (nk === 1 ? 1 : 0) : 1; if(COMPASS && nk >= 2 && nk < 5){ cpInit(nk, d < 0); } if(COMPASS && nk === 5){ rlInit(); } renderSteps(); render(); return;
+  }
   const nk = clamp(k + d, 0, 5); if(nk === k){ return; }
   k = nk; renderSteps(); if(d > 0){ playAnim(); } else { stopAnim(); render(); }
 }
-function stepTo(n){ k = n; refresh(); }
+function stepTo(n){ k = DRAW ? Math.max(1, n) : n; refresh(); }
+function helpStep(){ if(!DRAW || k < 2 || T >= 1){ return; } if(COMPASS && k < 5 && CP.ph !== 'draw'){ cpToDraw(build(prob)); } if(COMPASS && k === 5 && RL.ph !== 'draw'){ rlToDraw(build(prob)); } if(window.NOANIM){ T = 1; renderSteps(); render(); return; } playAnim(); }
+function setMode(m){
+  DRAW = (m !== 'show'); COMPASS = (m === 'compass'); k = DRAW ? 1 : 0; stopAnim();
+  $id('mCompass').className = 'btn-ghost' + (COMPASS ? ' sel' : '');  $id('mShow').className = 'btn-ghost' + (DRAW ? '' : ' sel');
+  $id('tip').innerHTML = COMPASS ? '💡 這是一支模擬圓規：先把<b>針尖</b>放到圓心，再拖曳<b>筆尖</b>張開或畫弧；最後用<b>直尺</b>連線。每一步要放對位置（綠色圈圈）才會動。' : DRAW ? '💡 照著步驟自己畫！需要動手的地方會有<b>虛線圈圈</b>，用滑鼠或手指拖曳。（為了讓整個作圖都看得到，拖到會超出畫面時，點會停住。）' : '💡 有<b>虛線圈圈</b>的點都可以<b>拖曳</b>。隨便拉拉看，作法永遠成立！（為了讓整個作圖都看得到，拖到會超出畫面時，點會停住。）';
+  refresh();
+}
 function setProb(n){
-  prob = n; k = 0;
+  prob = n; k = DRAW ? 1 : 0;
   $id('tab1').className = 'btn-ghost' + (n === 1 ? ' sel' : ''); $id('tab2').className = 'btn-ghost' + (n === 2 ? ' sel' : '');
   const s = $id('stem'); s.innerHTML = STEM[n]; typeset(s);
   refresh();
@@ -356,22 +484,56 @@ function moveRaw(id, pt){
   }
 }
 function grabAt(pt){
-  if(raf){ stopAnim(); render(); }
+  if(raf){ stopAnim(); render(); if(DRAW){ renderSteps(); } }
   const hs = handles(build(prob)); let best = null, bd = 26;
   hs.forEach(([id, p]) => { const d = len(sub(pt, p)); if(d < bd){ bd = d; best = id; } });
   return best;
+}
+function rlMove(pt){
+  const c = build(prob); RL.a = inBox(pt);
+  if(len(sub(RL.a, c.P)) < 20){ RL.a = c.P; RL.ph = 'b'; grab = null; }
+  render();
+}
+function rlTurn(pt){
+  const c = build(prob), want = ang(sub(c.D, c.P)); RL.an = ang(sub(pt, RL.a));
+  if(Math.abs(norm(RL.an - want)) < 0.12){ grab = null; rlToDraw(c); }
+  render();
+}
+function cpNeedle(pt){
+  const c = build(prob), tgt = penSpec(c, k).ctr; CP.nd = inBox(pt);
+  if(len(sub(CP.nd, tgt)) < 20){ CP.nd = tgt; grab = null; if(k === 2){ CP.ph = 'open'; } else { cpToDraw(c); } }
+  render();
+}
+function cpOpen(pt){
+  const c = build(prob), v = sub(pt, CP.nd); CP.rad = clamp(len(v), 25, 330); CP.an = ang(v);
+  if(len(sub(pt, c.P)) < 20){ grab = null; cpToDraw(c); }
+  render();
+}
+function penDrag(pt){
+  const c = build(prob); if(!penOn(c)){ grab = null; return; }
+  let t;
+  if(k === 5){ const v = sub(c.D, c.P); t = clamp(dotp(sub(pt, c.P), v) / dotp(v, v), 0, 1); }
+  else { const sp = penSpec(c, k); t = clamp(norm(ang(sub(pt, sp.ctr)) - sp.a1) / norm(sp.a2 - sp.a1), 0, 1); }
+  const thr = k === 2 ? Math.min(0.97, penSpec(c, 2).tU + 0.025) : (k === 5 ? 0.93 : 0.95);
+  T = t >= thr ? 1 : t; render();
+  if(T >= 1){ grab = null; renderSteps(); }
 }
 function mountDrag(){
   const b = $id('stage');
   b.addEventListener('pointerdown', ev => { const id = grabAt(toSvg(ev)); if(id){ grab = id; try{ b.setPointerCapture(ev.pointerId); }catch(_){} ev.preventDefault(); } });
   b.addEventListener('pointermove', ev => {
     if(!grab){ const id = grabAt(toSvg(ev)), sv = b.querySelector('svg'); if(sv){ sv.style.cursor = id ? 'grab' : 'default'; } return; }
+    if(grab === 'pen'){ penDrag(toSvg(ev)); return; }
+    if(grab === 'cn'){ cpNeedle(toSvg(ev)); return; }
+    if(grab === 'cp'){ cpOpen(toSvg(ev)); return; }
+    if(grab === 'ra'){ rlMove(toSvg(ev)); return; }
+    if(grab === 'rb'){ rlTurn(toSvg(ev)); return; }
     applyDrag(grab, toSvg(ev)); render();
   });
   ['pointerup', 'pointercancel'].forEach(t => b.addEventListener(t, () => { grab = null; }));
 }
 
-window.addEventListener('load', () => { mountDrag(); setProb(1); typeset(document.body); });
+window.addEventListener('load', () => { mountDrag(); setMode('compass'); setProb(1); typeset(document.body); });
 </script>
 </body>
 </html>
